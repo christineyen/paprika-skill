@@ -1,0 +1,7 @@
+{
+  "name": "paprika-skill",
+  "description": "Plan meals from your Paprika recipe collection and manage your grocery list",
+  "version": "1.0.0",
+  "commands": "./.claude/commands",
+  "skills": "./.claude/skills"
+}
