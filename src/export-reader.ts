@@ -15,9 +15,14 @@ export function loadRecipesFromExport(exportPath: string): Recipe[] {
 
   try {
     // Extract the ZIP archive
-    execSync(`unzip -o -q "${exportPath}" -d "${tmpDir}"`, {
-      stdio: 'pipe',
-    });
+    // Use ditto on macOS for better Unicode filename handling
+    // Falls back to unzip on other platforms
+    const isMac = process.platform === 'darwin';
+    const unzipCmd = isMac
+      ? `ditto -xk "${exportPath}" "${tmpDir}"`
+      : `unzip -o -q "${exportPath}" -d "${tmpDir}"`;
+
+    execSync(unzipCmd, { stdio: 'pipe' });
 
     // Read each .paprikarecipe file
     const files = readdirSync(tmpDir).filter((f: string) => f.endsWith('.paprikarecipe'));
