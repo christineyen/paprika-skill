@@ -1,7 +1,7 @@
 ---
 name: paprika
 description: "Browse and filter your Paprika recipe collection. Use when the user asks about their recipes, meal planning, cooking ideas, or anything related to their Paprika Recipe Manager library."
-metadata: {"nanobot":{"emoji":"\ud83c\udf36\ufe0f","requires":{"bins":["npx"],"env":["PAPRIKA_EXPORT_PATH"]}}}
+metadata: {"nanobot":{"emoji":"\ud83c\udf36\ufe0f","requires":{"bins":["node"],"env":["PAPRIKA_EXPORT_PATH"]}}}
 ---
 
 # Paprika Recipe Browser
@@ -19,15 +19,15 @@ To export: **Paprika 3 > File > Export > All Recipes** and save the `.paprikarec
 All tools output JSON to stdout and errors to stderr. Run from the skill directory:
 
 ```bash
-npx tsx src/cli/<tool>.ts [flags]
+node dist/cli/<tool>.js [flags]
 ```
 
-### check-freshness.ts
+### check-freshness.js
 
 Check when the recipe export was last loaded.
 
 ```bash
-npx tsx src/cli/check-freshness.ts
+node dist/cli/check-freshness.js
 ```
 
 Output: `{ isStale, daysSinceUpdate, lastExportLoaded, exportPath, recipeCount }`
@@ -37,20 +37,20 @@ Output: `{ isStale, daysSinceUpdate, lastExportLoaded, exportPath, recipeCount }
 
 Always run this first. If stale, tell the user their recipe data is old and suggest re-exporting.
 
-### load-recipes.ts
+### load-recipes.js
 
 Load and filter recipes from the export file.
 
 ```bash
 # All recipes as compact summaries
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes
 
 # Highly-rated dinner recipes
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --min-rating 4 --categories Dinner --sort rating
 
 # Search for chicken, full details
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --search chicken --format full --limit 5
 ```
 
@@ -86,8 +86,8 @@ npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
 
 ## Workflow
 
-1. Run `check-freshness.ts` — if stale or missing, ask user for export path
-2. Run `load-recipes.ts` with `--format summary` to browse (keeps context small)
+1. Run `check-freshness.js` — if stale or missing, ask user for export path
+2. Run `load-recipes.js` with `--format summary` to browse (keeps context small)
 3. Use filters (`--categories`, `--min-rating`, `--search`, `--favorites-only`) to narrow
 4. Use `--format full --limit N` to get details for specific recipes
 

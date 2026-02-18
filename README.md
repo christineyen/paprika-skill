@@ -10,9 +10,10 @@ Designed as an [Agent Skill](https://agentskills.io) so AI coding assistants (Cl
 git clone <this-repo>
 cd paprika-skill
 npm install
+npm run build
 ```
 
-**Prerequisites:** Node.js 18+, `npx tsx`
+**Prerequisites:** Node.js 18+
 
 ### Export file
 
@@ -30,10 +31,10 @@ export PAPRIKA_EXPORT_PATH="~/recipes.paprikarecipes"
 
 ## CLI Tools
 
-All tools live in `src/cli/` and output JSON. Run with:
+All tools output JSON. Run the pre-compiled JS from `dist/cli/`:
 
 ```
-npx tsx src/cli/<tool>.ts [flags]
+node dist/cli/<tool>.js [flags]
 ```
 
 ---
@@ -44,22 +45,22 @@ Load and filter recipes from your `.paprikarecipes` export file.
 
 ```bash
 # List all recipes (compact summaries)
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes
 
 # Highly-rated dinner recipes
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --min-rating 4 --categories Dinner
 
 # Search for chicken, sorted by rating
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --search chicken --sort rating
 
 # Full details for a specific recipe
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --search "Stir Fry" --format full --limit 1
 
 # Only favorites, sorted by cook time
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --favorites-only --sort cook_time
 ```
 
@@ -100,7 +101,7 @@ npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
 Check when your recipe export was last loaded.
 
 ```bash
-npx tsx src/cli/check-freshness.ts
+node dist/cli/check-freshness.js
 ```
 
 ```json
@@ -122,14 +123,14 @@ npx tsx src/cli/check-freshness.ts
 
 ```bash
 # 1. Check if your export is fresh
-npx tsx src/cli/check-freshness.ts
+node dist/cli/check-freshness.js
 
 # 2. Browse recipes
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --min-rating 4 --categories Dinner --sort rating
 
 # 3. Get full details for a recipe
-npx tsx src/cli/load-recipes.ts --export ~/recipes.paprikarecipes \
+node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
   --search "Chicken Stir Fry" --format full --limit 1
 ```
 

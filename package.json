@@ -7,10 +7,10 @@
     "node": ">=18.0.0"
   },
   "scripts": {
+    "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:integration": "PAPRIKA_INTEGRATION_TEST=1 vitest run -c vitest.config.integration.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
