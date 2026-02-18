@@ -1,51 +1,87 @@
-import { execSync } from 'node:child_process';
-import { gunzipSync } from 'node:zlib';
-import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { gunzipSync, inflateRawSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+/**
+ * Minimal ZIP reader — extracts file entries from a ZIP archive.
+ * Handles stored (method 0) and deflated (method 8) entries.
+ * No external dependencies, no temp files, no shell commands.
+ */
+function readZipEntries(zipPath) {
+    const buf = readFileSync(zipPath);
+    const entries = [];
+    // Find End of Central Directory record (last 22+ bytes)
+    let eocdOffset = -1;
+    for (let i = buf.length - 22; i >= 0; i--) {
+        if (buf.readUInt32LE(i) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+        }
+    }
+    if (eocdOffset === -1) {
+        throw new Error('Invalid ZIP: End of Central Directory not found');
+    }
+    const cdOffset = buf.readUInt32LE(eocdOffset + 16);
+    const cdEntries = buf.readUInt16LE(eocdOffset + 10);
+    let pos = cdOffset;
+    for (let i = 0; i < cdEntries; i++) {
+        if (buf.readUInt32LE(pos) !== 0x02014b50) {
+            throw new Error('Invalid ZIP: bad central directory entry');
+        }
+        const method = buf.readUInt16LE(pos + 10);
+        const compressedSize = buf.readUInt32LE(pos + 20);
+        const nameLen = buf.readUInt16LE(pos + 28);
+        const extraLen = buf.readUInt16LE(pos + 30);
+        const commentLen = buf.readUInt16LE(pos + 32);
+        const localHeaderOffset = buf.readUInt32LE(pos + 42);
+        const name = buf.subarray(pos + 46, pos + 46 + nameLen).toString('utf-8');
+        // Read local file header to find actual data start
+        const localNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+        const localExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+        const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+        let data;
+        if (method === 0) {
+            // Stored — raw bytes
+            data = buf.subarray(dataStart, dataStart + compressedSize);
+        }
+        else if (method === 8) {
+            // Deflated — inflate with raw flag
+            data = inflateRawSync(buf.subarray(dataStart, dataStart + compressedSize));
+        }
+        else {
+            // Skip unsupported compression methods
+            pos += 46 + nameLen + extraLen + commentLen;
+            continue;
+        }
+        entries.push({ name, data });
+        pos += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+}
 /**
  * Parses a .paprikarecipes export file (ZIP of gzip-compressed JSON files).
  * Returns all non-trashed recipes.
  */
 export function loadRecipesFromExport(exportPath) {
-    // Create temp directory for extraction
-    const tmpDir = mkdtempSync(join(tmpdir(), 'paprika-export-'));
-    try {
-        // Extract the ZIP archive
-        // Use ditto on macOS for better Unicode filename handling
-        // Falls back to unzip on other platforms
-        const isMac = process.platform === 'darwin';
-        const unzipCmd = isMac
-            ? `ditto -xk "${exportPath}" "${tmpDir}"`
-            : `unzip -o -q "${exportPath}" -d "${tmpDir}"`;
-        execSync(unzipCmd, { stdio: 'pipe' });
-        // Read each .paprikarecipe file
-        const files = readdirSync(tmpDir).filter((f) => f.endsWith('.paprikarecipe'));
-        const recipes = [];
-        for (const file of files) {
-            const filePath = join(tmpDir, file);
-            const compressed = readFileSync(filePath);
-            let json;
-            try {
-                json = gunzipSync(compressed).toString('utf-8');
-            }
-            catch {
-                // Some .paprikarecipe files may not be gzipped (plain JSON)
-                json = compressed.toString('utf-8');
-            }
-            const recipe = JSON.parse(json);
-            // Skip trashed recipes
-            if (recipe.in_trash) {
-                continue;
-            }
-            recipes.push(recipe);
+    const entries = readZipEntries(exportPath);
+    const recipes = [];
+    for (const entry of entries) {
+        if (!entry.name.endsWith('.paprikarecipe')) {
+            continue;
         }
-        return recipes;
+        let json;
+        try {
+            json = gunzipSync(entry.data).toString('utf-8');
+        }
+        catch {
+            // Some .paprikarecipe files may not be gzipped (plain JSON)
+            json = entry.data.toString('utf-8');
+        }
+        const recipe = JSON.parse(json);
+        if (recipe.in_trash) {
+            continue;
+        }
+        recipes.push(recipe);
     }
-    finally {
-        // Clean up temp directory
-        rmSync(tmpDir, { recursive: true, force: true });
-    }
+    return recipes;
 }
 /**
  * Creates a compact summary from a full recipe.
