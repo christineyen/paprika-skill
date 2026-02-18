@@ -4,3 +4,4 @@ node_modules/
 !tests/fixtures/test-export.paprikarecipes
 .paprika-meta.json
 coverage/
+skill.zip

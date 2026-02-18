@@ -1,4 +1,4 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env node
 import { checkFreshness } from '../staleness.js';
 
 function main() {

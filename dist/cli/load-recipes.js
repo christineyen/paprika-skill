@@ -1,4 +1,4 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { loadRecipesFromExport, summarizeRecipe } from '../export-reader.js';
 import { updateMeta } from '../staleness.js';
