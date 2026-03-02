@@ -1,162 +1,95 @@
-# Paprika Recipe Browser CLI
+# paprika-skill
 
-CLI tools for browsing and filtering your [Paprika Recipe Manager](https://www.paprikaapp.com/) collection from the terminal.
+[![Built with Claude Code](https://img.shields.io/badge/Built_with-Claude_Code-D97757?logo=claude)](https://claude.ai/code)
+![Certified Shovelware](https://img.shields.io/badge/Certified-Shovelware-ff6b6b)
 
-Designed as an [Agent Skill](https://agentskills.io) so AI coding assistants (Claude Code, Gemini CLI, etc.) can help you find and suggest recipes conversationally.
+CLI tools for browsing and filtering your [Paprika Recipe Manager](https://www.paprikaapp.com/) collection. Designed as an [Agent Skill](https://agentskills.io) so AI assistants can help you find and suggest recipes conversationally.
 
-## Setup
+Read-only and offline -- works entirely from a `.paprikarecipes` export file. Zero runtime dependencies; just needs Node.js.
+
+## Quick start
 
 ```bash
-git clone <this-repo>
+git clone https://github.com/cyen/paprika-skill.git
 cd paprika-skill
-npm install
-npm run build
-```
 
-**Prerequisites:** Node.js 18+
+# Export your recipes from Paprika 3:
+#   File > Export > All Recipes > save as .paprikarecipes
 
-### Export file
-
-Recipe browsing works offline from a `.paprikarecipes` export:
-
-**Paprika 3 → File → Export → All Recipes** → save the `.paprikarecipes` file somewhere.
-
-You can set the path as an env var to avoid passing `--export` every time:
-
-```bash
 export PAPRIKA_EXPORT_PATH="~/recipes.paprikarecipes"
+
+node dist/cli/load-recipes.js --search chicken --sort rating
 ```
 
----
+No `npm install` needed -- `dist/` ships pre-compiled.
 
-## CLI Tools
+## CLI tools
 
-All tools output JSON. Run the pre-compiled JS from `dist/cli/`:
-
-```
-node dist/cli/<tool>.js [flags]
-```
-
----
+Both tools output JSON to stdout, errors to stderr.
 
 ### load-recipes
 
-Load and filter recipes from your `.paprikarecipes` export file.
-
 ```bash
-# List all recipes (compact summaries)
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes
+# All recipes (compact summaries)
+node dist/cli/load-recipes.js
 
 # Highly-rated dinner recipes
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
-  --min-rating 4 --categories Dinner
-
-# Search for chicken, sorted by rating
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
-  --search chicken --sort rating
+node dist/cli/load-recipes.js --min-rating 4 --categories Dinner --sort rating
 
 # Full details for a specific recipe
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
-  --search "Stir Fry" --format full --limit 1
+node dist/cli/load-recipes.js --search "Stir Fry" --format full --limit 1
 
-# Only favorites, sorted by cook time
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
-  --favorites-only --sort cook_time
+# Only favorites
+node dist/cli/load-recipes.js --favorites-only --sort cook_time
 ```
 
-| Flag | Type | Default | Description |
-|------|------|---------|-------------|
-| `--export <path>` | string | `$PAPRIKA_EXPORT_PATH` | Path to `.paprikarecipes` file |
-| `--min-rating <n>` | number | — | Minimum rating (0-5) |
-| `--categories <names>` | string | — | Comma-separated category names |
-| `--favorites-only` | flag | false | Only favorited recipes |
-| `--search <text>` | string | — | Search name, ingredients, notes, description |
-| `--limit <n>` | number | — | Max recipes to return |
-| `--sort <field>` | string | `name` | Sort by: `name`, `rating`, `created`, `cook_time` |
-| `--format <type>` | string | `summary` | `summary` or `full` |
-
-**Summary output** (default):
-```json
-{
-  "uid": "A1B2C3D4-...",
-  "name": "Quick Chicken Stir Fry",
-  "rating": 5,
-  "categories": ["Dinner", "Quick Meals"],
-  "cook_time": "15 min",
-  "prep_time": "10 min",
-  "total_time": "25 min",
-  "servings": "4",
-  "on_favorites": true,
-  "created": "2023-06-15 12:00:00",
-  "ingredient_count": 8
-}
-```
-
-**Full output** includes ingredients text, directions, notes, source URL, etc.
-
----
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--export <path>` | `$PAPRIKA_EXPORT_PATH` | Path to `.paprikarecipes` file |
+| `--min-rating <n>` | -- | Minimum rating (0-5) |
+| `--categories <names>` | -- | Comma-separated category filter |
+| `--favorites-only` | false | Only favorited recipes |
+| `--search <text>` | -- | Search name, ingredients, notes, description |
+| `--limit <n>` | -- | Max recipes to return |
+| `--sort <field>` | `name` | `name`, `rating`, `created`, or `cook_time` |
+| `--format <type>` | `summary` | `summary` or `full` |
 
 ### check-freshness
 
-Check when your recipe export was last loaded.
-
 ```bash
 node dist/cli/check-freshness.js
 ```
 
-```json
-{
-  "isStale": true,
-  "daysSinceUpdate": 12,
-  "lastExportLoaded": "2024-01-03T10:30:00.000Z",
-  "exportPath": "/Users/you/recipes.paprikarecipes",
-  "recipeCount": 187
-}
-```
+Reports whether the export is stale (>7 days since last load). Run this first.
 
-- `daysSinceUpdate: -1` means no export has ever been loaded.
-- `isStale: true` when >7 days old.
+## Using as an agent skill
 
----
-
-## Typical workflow
+The `SKILL.md` file describes the tool interface for AI agents ([OpenClaw](https://agentskills.io) / nanobot format). Point your agent's skill directory at this repo or use the packaging script:
 
 ```bash
-# 1. Check if your export is fresh
-node dist/cli/check-freshness.js
-
-# 2. Browse recipes
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
-  --min-rating 4 --categories Dinner --sort rating
-
-# 3. Get full details for a recipe
-node dist/cli/load-recipes.js --export ~/recipes.paprikarecipes \
-  --search "Chicken Stir Fry" --format full --limit 1
+./package.sh          # produces skill.zip (~8KB)
 ```
 
----
-
-## Error handling
-
-All tools output JSON errors to stderr:
-
-```json
-{
-  "error": true,
-  "code": "MISSING_EXPORT",
-  "message": "No export path provided. Use --export <path> or set PAPRIKA_EXPORT_PATH."
-}
-```
-
-Error codes: `MISSING_EXPORT`, `EXPORT_READ_FAILED`
-
----
+The zip contains only what's needed to run: `dist/`, `SKILL.md`, and a minimal `package.json`. No `node_modules`, no source, no tests.
 
 ## Development
 
 ```bash
+npm install           # dev deps only (typescript, vitest)
+npm run build         # compile src/ to dist/
 npm test              # run unit tests
-npm run test:watch    # watch mode
-npm run typecheck     # TypeScript check
 npm run test:coverage # coverage report
+npm run typecheck     # type check without emitting
 ```
+
+## How it works
+
+A `.paprikarecipes` file is a ZIP archive of gzip-compressed JSON files (one per recipe). The export reader parses the ZIP central directory in memory and decompresses each entry -- no temp files, no shell commands.
+
+## License
+
+MIT
+
+---
+
+> This codebase was written with [Claude Code](https://claude.ai/code). See git log for `Co-Authored-By` attributions on each commit.
